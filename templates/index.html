@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Animal Image Classifier</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #B3E5FC;
+            --secondary-color: #3a0ca3;
+            --accent-color: #4cc9f0;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --success-color: #4ade80;
+            --warning-color: #fbbf24;
+            --danger-color: #ef4444;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #e9eef3 0%, #f5f6f8 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: rgb(7, 2, 2);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .animal-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        
+        .upload-area {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+            border: 3px dashed #e0e0e0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-5px);
+        }
+        
+        .upload-icon {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+        
+        .preview-container {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+            margin-top: 2rem;
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+            margin-top: 2rem;
+        }
+        
+        .prediction-badge {
+            background: linear-gradient(135deg, var(--success-color), #22c55e);
+            color: white;
+            font-size: 1.5rem;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            display: inline-block;
+            margin: 1rem 0;
+        }
+        
+        .confidence-bar {
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), var(--primary-color));
+            border-radius: 15px;
+            transition: width 1s ease;
+        }
+        
+        .animal-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 0.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            border-left: 5px solid var(--primary-color);
+        }
+        
+        .animal-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .animal-icon-small {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+        
+        .fun-fact {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            border-left: 5px solid var(--warning-color);
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-top: 1rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(67, 97, 238, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d, #495057);
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .loading {
+            display: none;
+        }
+        
+        .spinner {
+            width: 3rem;
+            height: 3rem;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .animal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .animal-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container main-container py-4">
+        <!-- Header -->
+        <div class="header text-center">
+            <div class="animal-icon"></div>
+            <h1 class="display-4 fw-bold">Animal Image Classifier</h1>
+            <p class="lead mb-0">Upload an image of an animal, and our AI will predict which of 15 animals it is!</p>
+        </div>
+        
+        <div class="row">
+            <!-- Left Column - Upload & How It Works -->
+            <div class="col-lg-6">
+                <!-- Upload Area -->
+                <div class="upload-area text-center" id="uploadArea">
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h3 class="mb-3">Drag & Drop Your Image</h3>
+                    <p class="text-muted mb-4">or click to browse</p>
+                    <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.bmp" class="d-none">
+                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-folder-open me-2"></i>Choose Image
+                    </button>
+                    <p class="text-muted mt-3">Supports: JPG, JPEG, PNG, BMP</p>
+                </div>
+                
+                <!-- Preview -->
+                <div class="preview-container" id="previewContainer" style="display: none;">
+                    <h4 class="mb-3"><i class="fas fa-image me-2"></i>Image Preview</h4>
+                    <div class="text-center">
+                        <img id="imagePreview" class="image-preview" alt="Image Preview">
+                    </div>
+                    <div class="text-center mt-3">
+                        <button class="btn btn-secondary me-2" onclick="clearImage()">
+                            <i class="fas fa-trash me-2"></i>Clear
+                        </button>
+                        <button class="btn btn-primary" onclick="predictAnimal()" id="predictBtn">
+                            <i class="fas fa-search me-2"></i>Predict Animal
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Loading -->
+                <div class="text-center mt-4 loading" id="loading">
+                    <div class="spinner"></div>
+                    <p class="mt-3">Analyzing image... This may take a few seconds.</p>
+                </div>
+                
+                <!-- How It Works -->
+                <div class="preview-container mt-4">
+                    <h4 class="mb-3"><i class="fas fa-cogs me-2"></i>How It Works</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="animal-card text-center">
+                                <div class="animal-icon-small">📤</div>
+                                <h6>1. Upload</h6>
+                                <p class="text-muted small">Upload any animal image</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="animal-card text-center">
+                                <div class="animal-icon-small">🔍</div>
+                                <h6>2. Analyze</h6>
+                                <p class="text-muted small">AI analyzes the image</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="animal-card text-center">
+                                <div class="animal-icon-small">🎯</div>
+                                <h6>3. Predict</h6>
+                                <p class="text-muted small">Get instant prediction</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="animal-card text-center">
+                                <div class="animal-icon-small">📊</div>
+                                <h6>4. Results</h6>
+                                <p class="text-muted small">View detailed results</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column - Results & Supported Animals -->
+            <div class="col-lg-6">
+                <!-- Results -->
+                <div class="result-card" id="resultCard" style="display: none;">
+                    <h4 class="mb-4"><i class="fas fa-chart-bar me-2"></i>Prediction Results</h4>
+                    
+                    <!-- Main Prediction -->
+                    <div class="text-center mb-4">
+                        <h5 class="mb-2">Top Prediction</h5>
+                        <div class="prediction-badge" id="mainPrediction">
+                            Loading...
+                        </div>
+                        <p class="text-muted mb-3" id="confidenceText">Confidence: 0%</p>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" id="confidenceBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- All Predictions -->
+                    <h5 class="mt-4 mb-3"><i class="fas fa-list-ol me-2"></i>All Predictions</h5>
+                    <div id="allPredictions">
+                        <!-- Predictions will be inserted here -->
+                    </div>
+                    
+                    <!-- Fun Fact -->
+                    <div class="fun-fact" id="funFact" style="display: none;">
+                        <h6><i class="fas fa-lightbulb me-2"></i>Fun Fact</h6>
+                        <p id="funFactText">Loading fun fact...</p>
+                    </div>
+                    
+                    <!-- Download Button -->
+                    <div class="text-center mt-4">
+                        <button class="btn btn-secondary" onclick="downloadResults()" id="downloadBtn">
+                            <i class="fas fa-download me-2"></i>Download Results
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Supported Animals -->
+                <div class="preview-container">
+                    <h4 class="mb-3"><i class="fas fa-paw me-2"></i>Supported Animals</h4>
+                    <div class="animal-grid" id="animalsGrid">
+                        <!-- Animals will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="text-center mt-5 text-muted">
+            <p>Built with  using TensorFlow and Flask</p>
+            <p class="small">This AI model can classify 15 different animals with high accuracy</p>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Animal data
+        const animals = [
+            { name: 'Bear', emoji: '🐻', fact: 'Bears can run up to 40 km/h!' },
+            { name: 'Bird', emoji: '🐦', fact: 'There are about 10,000 known bird species.' },
+            { name: 'Cat', emoji: '🐱', fact: 'Cats sleep for about 13-16 hours a day.' },
+            { name: 'Cow', emoji: '🐮', fact: 'Cows have best friends and get stressed when separated.' },
+            { name: 'Deer', emoji: '🦌', fact: 'Deer have a 310-degree field of vision.' },
+            { name: 'Dog', emoji: '🐶', fact: "Dogs' sense of smell is 40 times better than humans." },
+            { name: 'Dolphin', emoji: '🐬', fact: 'Dolphins have names for each other.' },
+            { name: 'Elephant', emoji: '🐘', fact: 'Elephants can recognize themselves in mirrors.' },
+            { name: 'Giraffe', emoji: '🦒', fact: 'Giraffes only need 5-30 minutes of sleep per day.' },
+            { name: 'Horse', emoji: '🐴', fact: 'Horses can sleep both lying down and standing up.' },
+            { name: 'Kangaroo', emoji: '🦘', fact: "Kangaroos can't walk backwards." },
+            { name: 'Lion', emoji: '🦁', fact: "A lion's roar can be heard up to 8 km away." },
+            { name: 'Panda', emoji: '🐼', fact: 'Pandas spend about 12 hours a day eating bamboo.' },
+            { name: 'Tiger', emoji: '🐯', fact: 'Tiger stripes are like human fingerprints - all unique.' },
+            { name: 'Zebra', emoji: '🦓', fact: 'Zebra stripes may help deter biting flies.' }
+        ];
+        
+        // Fun facts mapping
+        const funFacts = {};
+        animals.forEach(animal => {
+            funFacts[animal.name] = animal.fact;
+        });
+        
+        // Load animals grid
+        function loadAnimalsGrid() {
+            const grid = document.getElementById('animalsGrid');
+            animals.forEach(animal => {
+                grid.innerHTML += `
+                    <div class="animal-card text-center">
+                        <div class="animal-icon-small">${animal.emoji}</div>
+                        <h6>${animal.name}</h6>
+                    </div>
+                `;
+            });
+        }
+        
+        // Initialize
+        loadAnimalsGrid();
+        
+        let currentImage = null;
+        
+        // File input change handler
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    currentImage = file;
+                    document.getElementById('imagePreview').src = event.target.result;
+                    document.getElementById('previewContainer').style.display = 'block';
+                    document.getElementById('resultCard').style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Drag and drop functionality
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#4361ee';
+            uploadArea.style.backgroundColor = '#f8f9ff';
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = '#e0e0e0';
+            uploadArea.style.backgroundColor = 'white';
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#e0e0e0';
+            uploadArea.style.backgroundColor = 'white';
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.match('image.*')) {
+                currentImage = file;
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    document.getElementById('imagePreview').src = event.target.result;
+                    document.getElementById('previewContainer').style.display = 'block';
+                    document.getElementById('resultCard').style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Clear image
+        function clearImage() {
+            currentImage = null;
+            document.getElementById('imagePreview').src = '';
+            document.getElementById('previewContainer').style.display = 'none';
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('fileInput').value = '';
+        }
+        
+        // Predict animal
+        function predictAnimal() {
+            if (!currentImage) {
+                alert('Please upload an image first!');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('predictBtn').disabled = true;
+            
+            const formData = new FormData();
+            formData.append('file', currentImage);
+            
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Hide loading
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('predictBtn').disabled = false;
+                
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+                
+                // Show results
+                document.getElementById('resultCard').style.display = 'block';
+                
+                // Update main prediction
+                const confidence = (data.confidence * 100).toFixed(2);
+                document.getElementById('mainPrediction').innerHTML = 
+                    `${data.animal} ${animals.find(a => a.name === data.animal)?.emoji || '🐾'}`;
+                document.getElementById('confidenceText').textContent = `Confidence: ${confidence}%`;
+                document.getElementById('confidenceBar').style.width = `${confidence}%`;
+                
+                // Update all predictions
+                const allPreds = document.getElementById('allPredictions');
+                allPreds.innerHTML = '';
+                
+                // Sort predictions by confidence
+                const sortedPredictions = Object.entries(data.all_predictions || {})
+                    .sort(([,a], [,b]) => b - a);
+                
+                sortedPredictions.forEach(([animal, confidence]) => {
+                    const confPercent = (confidence * 100).toFixed(2);
+                    allPreds.innerHTML += `
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <span class="me-2">${animals.find(a => a.name === animal)?.emoji || '🐾'}</span>
+                                <strong>${animal}</strong>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <div class="progress" style="width: 100px; height: 10px; margin-right: 10px;">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: ${confPercent}%; background-color: ${animal === data.animal ? '#4ade80' : '#4cc9f0'};">
+                                    </div>
+                                </div>
+                                <span>${confPercent}%</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                // Show fun fact
+                if (funFacts[data.animal]) {
+                    document.getElementById('funFact').style.display = 'block';
+                    document.getElementById('funFactText').textContent = funFacts[data.animal];
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('predictBtn').disabled = false;
+                alert('An error occurred. Please try again.');
+            });
+        }
+        
+        // Download results
+        function downloadResults() {
+            const mainPred = document.getElementById('mainPrediction').textContent;
+            const confidence = document.getElementById('confidenceText').textContent;
+            
+            let resultText = `ANIMAL CLASSIFICATION RESULTS\n`;
+            resultText += `============================\n\n`;
+            resultText += `Top Prediction: ${mainPred}\n`;
+            resultText += `${confidence}\n\n`;
+            resultText += `Detailed Predictions:\n`;
+            
+            const predictionItems = document.querySelectorAll('#allPredictions .d-flex');
+            predictionItems.forEach(item => {
+                const animal = item.querySelector('strong').textContent;
+                const percentage = item.querySelector('span:last-child').textContent;
+                resultText += `- ${animal}: ${percentage}\n`;
+            });
+            
+            if (document.getElementById('funFact').style.display !== 'none') {
+                resultText += `\nFun Fact: ${document.getElementById('funFactText').textContent}\n`;
+            }
+            
+            resultText += `\nGenerated by Animal Image Classifier`;
+            
+            const blob = new Blob([resultText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'animal_classification_results.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
